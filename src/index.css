@@ -1,0 +1,222 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --c-void: 8 8 8;
+  --c-base: 10 10 10;
+  --c-charcoal: 21 21 21;
+  --c-graphite: 28 28 28;
+  --c-line: 53 53 53;
+  --c-ink: 229 229 229;
+  --c-steel: 178 178 178;
+  --c-dim: 142 142 142;
+  --c-silver: 200 200 200;
+  --portrait-bg: 8 8 8;
+  --bg-glow: 16 16 16;
+  --glyph: 210 210 210;
+  --glyph-mult: 1;
+  --noise: 255 255 255;
+  --scan: 255 255 255;
+  --scan-a: 0.018;
+  --shadow-a: 0.55;
+}
+
+/* Night: true black, softer text, dimmer background animation */
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --c-void: 0 0 0;
+  --c-base: 0 0 0;
+  --c-charcoal: 10 10 10;
+  --c-graphite: 15 15 15;
+  --c-line: 40 40 40;
+  --c-ink: 205 205 205;
+  --c-steel: 160 160 160;
+  --c-dim: 144 144 144;
+  --c-silver: 170 170 170;
+  --portrait-bg: 0 0 0;
+  --bg-glow: 6 6 6;
+  --glyph: 190 190 190;
+  --glyph-mult: 0.65;
+  --noise: 255 255 255;
+  --scan: 255 255 255;
+  --scan-a: 0.012;
+  --shadow-a: 0.7;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --c-void: 237 237 237;
+  --c-base: 245 245 245;
+  --c-charcoal: 233 233 233;
+  --c-graphite: 255 255 255;
+  --c-line: 205 205 205;
+  --c-ink: 20 20 20;
+  --c-steel: 62 62 62;
+  --c-dim: 88 88 88;
+  --c-silver: 43 43 43;
+  --portrait-bg: 252 252 252;
+  --bg-glow: 255 255 255;
+  --glyph: 20 20 20;
+  --glyph-mult: 1.1;
+  --noise: 0 0 0;
+  --scan: 0 0 0;
+  --scan-a: 0.03;
+  --shadow-a: 0.12;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+
+body {
+  @apply bg-canvas font-sans text-ink antialiased;
+  margin: 0;
+  min-width: 320px;
+}
+
+::selection {
+  background: rgb(var(--c-ink));
+  color: rgb(var(--c-void));
+}
+
+/* pixel-grid + scanline texture over everything, very subtle */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  background-image: repeating-linear-gradient(to bottom, rgb(var(--scan) / var(--scan-a)) 0, rgb(var(--scan) / var(--scan-a)) 1px, transparent 1px, transparent 3px);
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--c-ink));
+  outline-offset: 3px;
+}
+
+@layer components {
+  .panel {
+    @apply border border-line bg-graphite/90 backdrop-blur-[2px];
+    box-shadow: 4px 4px 0 0 rgb(0 0 0 / var(--shadow-a));
+  }
+  .pixel-corner {
+    clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 border border-line bg-charcoal px-3 py-2.5 font-mono text-[13px] text-ink sm:px-4 sm:text-sm transition-colors duration-150;
+  }
+  .btn:hover {
+    @apply border-silver bg-ink text-void;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-void;
+  }
+  .btn-primary:hover {
+    @apply bg-silver border-silver;
+  }
+  .btn[aria-disabled='true'] {
+    @apply cursor-not-allowed border-dashed text-dim;
+  }
+  .btn[aria-disabled='true']:hover {
+    @apply border-line bg-charcoal text-dim;
+  }
+  .chip {
+    @apply inline-block border border-line bg-charcoal px-2.5 py-1 font-mono text-xs text-steel;
+  }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.6s steps(8, end), transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-blink,
+  .animate-flicker {
+    animation: none !important;
+  }
+}
+
+/* certification showcase */
+.cert-stage {
+  background-image: radial-gradient(rgb(var(--c-line)) 1px, transparent 1px), radial-gradient(ellipse at 50% 45%, rgb(var(--c-ink) / 0.08), transparent 68%);
+  background-size: 14px 14px, 100% 100%;
+  background-color: rgb(var(--c-void) / 0.6);
+  overflow: hidden;
+}
+.cert-tick { position: absolute; width: 12px; height: 12px; border-color: rgb(var(--c-steel)); transition: transform 0.25s ease; }
+.cert-badge { filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.35)); }
+:root[data-theme='light'] .cert-badge { filter: drop-shadow(0 8px 12px rgb(0 0 0 / 0.16)); }
+:root[data-theme='night'] .cert-badge { filter: saturate(0.85) brightness(0.92) drop-shadow(0 10px 16px rgb(0 0 0 / 0.4)); }
+.cert-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.1) 50%, transparent 62%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cert-badge { transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .cert:hover .cert-badge { transform: translateY(-5px) scale(1.05); }
+  .cert:hover .cert-stage::after { transform: translateX(120%); transition: transform 0.9s ease; }
+  .cert:hover .cert-tick:nth-of-type(1) { transform: translate(-3px, -3px); }
+  .cert:hover .cert-tick:nth-of-type(2) { transform: translate(3px, -3px); }
+  .cert:hover .cert-tick:nth-of-type(3) { transform: translate(-3px, 3px); }
+  .cert:hover .cert-tick:nth-of-type(4) { transform: translate(3px, 3px); }
+}
+
+
+/* faint dot grid used behind the resources page */
+.dot-grid {
+  background-image: radial-gradient(rgb(var(--c-line) / 0.55) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+
+/* Portrait motion: only for people who have not asked for reduced motion. */
+.portrait-scan {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portrait-card {
+    transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
+    transition: transform 260ms ease-out;
+  }
+  .portrait-scan {
+    display: block;
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    top: 4%;
+    height: 2px;
+    opacity: 0;
+    pointer-events: none;
+    background: rgb(var(--c-ink) / 0.55);
+    box-shadow: 0 0 10px 1px rgb(var(--c-ink) / 0.25);
+    animation: portrait-scan 7s ease-in-out 2.2s infinite;
+  }
+  @keyframes portrait-scan {
+    0% { top: 4%; opacity: 0; }
+    8% { opacity: 0.6; }
+    45% { top: 92%; opacity: 0.6; }
+    55%, 100% { top: 92%; opacity: 0; }
+  }
+}
