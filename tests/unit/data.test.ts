@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resourceGroups } from '../../src/data/resources'
-import { certifications, experience, links, projects } from '../../src/data/content'
+import { certifications, experience, labWriteups, links, projects } from '../../src/data/content'
 import { parseRoute } from '../../src/useRoute'
 
 describe('resources data', () => {
@@ -26,12 +26,12 @@ describe('resources data', () => {
 })
 
 describe('portfolio content data', () => {
-  const urls = [links.github, links.linkedin, ...certifications.map((c) => c.verifyUrl).filter(Boolean)] as string[]
+  const urls = [links.github, links.linkedin, ...labWriteups.map((w) => w.sourceUrl), ...certifications.map((c) => c.verifyUrl).filter(Boolean)] as string[]
   it('external URLs are https', () => {
     for (const u of urls) expect(new URL(u).protocol, u).toBe('https:')
   })
   it('contains no credential-looking strings', () => {
-    const blob = JSON.stringify({ links, certifications, experience, projects })
+    const blob = JSON.stringify({ links, certifications, experience, projects, labWriteups })
     expect(blob).not.toMatch(/passw(or)?d\s*[:=]|DEMO_VIEWER|secret|api[_-]?key/i)
   })
 })

@@ -89,6 +89,24 @@ function paint(canvas: HTMLCanvasElement, g: Grid, theme: Theme, cssWidth: numbe
   return out
 }
 
+/**
+ * Solid silhouette of the cut-out (same alpha as the portrait). It sits under the halftone as a black "eclipse" shape;
+ * a CSS drop-shadow on it produces the rim light that follows the cursor.
+ */
+function paintMask(canvas: HTMLCanvasElement, g: Grid) {
+  const cols = canvas.width
+  const rows = canvas.height
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, cols, rows)
+  ctx.imageSmoothingEnabled = true
+  ctx.drawImage(g.img, 0, 0, cols, rows)
+  const rgb = getComputedStyle(document.documentElement).getPropertyValue('--c-void').trim().split(/\s+/).join(',') || '10,10,10'
+  ctx.globalCompositeOperation = 'source-in'
+  ctx.fillStyle = `rgb(${rgb})`
+  ctx.fillRect(0, 0, cols, rows)
+  ctx.globalCompositeOperation = 'source-over'
+}
+
 /** One-off entrance: the dots materialise from the top down, like a scan resolving into a picture. */
 function reveal(canvas: HTMLCanvasElement, full: ImageData, onDone: () => void): () => void {
   const { width: w, height: h } = full
@@ -124,6 +142,7 @@ function reveal(canvas: HTMLCanvasElement, full: ImageData, onDone: () => void):
 export default function HeadTracker() {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const maskRef = useRef<HTMLCanvasElement>(null)
   const grids = useRef<Partial<Record<VariantName, Grid>>>({})
   const [active, setActive] = useState<VariantName>(() => resolve('center'))
   const [ready, setReady] = useState(false)
@@ -154,9 +173,15 @@ export default function HeadTracker() {
       const g = grids.current[active]
       const c = canvasRef.current
       if (!g || !c) return
-      const w = Math.round(c.parentElement?.clientWidth ? c.parentElement.clientWidth - 32 : 300)
+      const w = Math.round(c.parentElement?.clientWidth ? c.parentElement.clientWidth - 48 : 300)
       if (!force && w === lastW) return
       lastW = w
+      const m = maskRef.current
+      if (m) {
+        m.width = Math.max(160, w)
+        m.height = Math.round((m.width * g.img.naturalHeight) / g.img.naturalWidth)
+        paintMask(m, g)
+      }
       stopReveal?.()
       stopReveal = null
       if (!revealed.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -187,6 +212,17 @@ export default function HeadTracker() {
     let raf = 0
     let ex = 0
     let ey = 0
+    // rim light: eases toward the cursor side of the head
+    const gt = { x: 0, y: 0 }
+    const gc = { x: 0, y: 0 }
+    let gRaf = 0
+    const glowStep = () => {
+      gc.x += (gt.x - gc.x) * 0.12
+      gc.y += (gt.y - gc.y) * 0.12
+      boxRef.current?.style.setProperty('--gx', `${gc.x.toFixed(1)}px`)
+      boxRef.current?.style.setProperty('--gy', `${gc.y.toFixed(1)}px`)
+      gRaf = Math.abs(gt.x - gc.x) + Math.abs(gt.y - gc.y) > 0.2 ? requestAnimationFrame(glowStep) : 0
+    }
 
     const compute = () => {
       raf = 0
@@ -226,6 +262,9 @@ export default function HeadTracker() {
         const ny = Math.max(-1, Math.min(1, (ey - (r.top + r.height / 2)) / window.innerHeight))
         b.style.setProperty('--tx', `${(nx * 8).toFixed(1)}px`)
         b.style.setProperty('--ty', `${(ny * 6).toFixed(1)}px`)
+        gt.x = nx * 26
+        gt.y = ny * 26
+        if (!gRaf) gRaf = requestAnimationFrame(glowStep)
       }
       if (!raf) raf = requestAnimationFrame(compute)
     }
@@ -234,27 +273,38 @@ export default function HeadTracker() {
       setActive(resolve('center'))
       boxRef.current?.style.setProperty('--tx', '0px')
       boxRef.current?.style.setProperty('--ty', '0px')
+      gt.x = 0
+      gt.y = 0
+      if (!gRaf) gRaf = requestAnimationFrame(glowStep)
     }
     window.addEventListener('pointermove', onMove, { passive: true })
     document.documentElement.addEventListener('pointerleave', onLeave)
     return () => {
       cancelAnimationFrame(raf)
+      cancelAnimationFrame(gRaf)
       window.removeEventListener('pointermove', onMove)
       document.documentElement.removeEventListener('pointerleave', onLeave)
     }
   }, [])
 
   return (
-    <figure ref={boxRef} className="panel portrait-card mx-auto w-full max-w-[360px] overflow-hidden">
+    <figure ref={boxRef} className="portrait-card mx-auto w-full max-w-[360px]">
       <div
-        className="relative px-4 pt-5" style={{ background: 'rgb(var(--portrait-bg))' }}
+        className="portrait-stage relative overflow-hidden border border-line/70 px-6 pt-8"
         role="img"
-        aria-label={`Monochrome halftone portrait of ${profile.name}. The head turns toward your cursor.`}
+        aria-label={`Monochrome halftone portrait of ${profile.name}, lit from behind. The light and the head follow your cursor.`}
       >
-        <canvas ref={canvasRef} data-portrait aria-hidden="true" className="block h-auto w-full [image-rendering:pixelated]" />
-        <span aria-hidden="true" className="portrait-scan" />
+        <div className="relative">
+          <canvas ref={maskRef} aria-hidden="true" className="portrait-mask block h-auto w-full" />
+          <canvas
+            ref={canvasRef}
+            data-portrait
+            aria-hidden="true"
+            className="absolute inset-0 block h-full w-full [image-rendering:pixelated]"
+          />
+        </div>
       </div>
-      <figcaption className="border-t border-line bg-charcoal px-3 py-4 text-center font-mono">
+      <figcaption className="px-3 pt-4 text-center font-mono">
         <p className="text-sm font-bold text-ink">{profile.name}</p>
         <p className="mt-1 text-xs text-steel">SOC Analyst</p>
         <p className="text-xs text-dim">Radenta Technologies Inc.</p>

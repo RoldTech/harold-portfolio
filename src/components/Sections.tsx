@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Briefcase, Check, ChevronRight, Copy, ExternalLink, Mail, Terminal as TerminalIcon } from 'lucide-react'
 import { Github, Linkedin } from './BrandIcons'
-import { certifications, experience, lab, links, profile, projects, skillGroups, type Cert, type Project } from '../data/content'
+import { certifications, experience, labWriteups, links, profile, projects, skillGroups, type Cert, type Project } from '../data/content'
 import { LinkButton, Reveal, Section } from './ui'
 import Terminal from './Terminal'
 import cc from '../assets/certs/cc.webp'
@@ -266,7 +266,7 @@ function ProjectCard({ p }: { p: Project }) {
 
 export function Projects() {
   // The Home Lab project has its own section below, so the grid shows the first three.
-  const featured = projects.filter((p) => p.id !== 'homelab')
+  const featured = projects
   return (
     <Section id="projects" title="Featured Projects">
       <div className="grid gap-5 md:grid-cols-2">
@@ -282,36 +282,48 @@ export function Projects() {
 
 /* ───────────── HOME LAB ───────────── */
 export function HomeLab() {
-  const labProject = projects.find((p) => p.id === 'homelab')!
   return (
     <Section id="lab" title="Home Lab / Research">
       <div className="grid items-start gap-10">
-        <Reveal>
-          <div className="space-y-5">
-            <h3 className="font-mono text-lg font-bold text-ink">{labProject.name}</h3>
-            <p className="text-base leading-relaxed text-steel">{labProject.description}</p>
-            <p className="text-base leading-relaxed text-steel">{lab.intro}</p>
-            <pre aria-hidden="true" className="panel overflow-x-auto bg-void/80 p-4 font-mono text-xs leading-[1.35] text-steel">
-              {labProject.art}
-            </pre>
-            <ul className="flex flex-wrap gap-2" aria-label="Technologies">
-              {labProject.tech.map((t) => (
-                <li key={t} className="chip">
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </Reveal>
-        <div className="grid gap-5 sm:grid-cols-2">
-          {lab.tracks.map((t, i) => (
-            <Reveal key={t.title} delay={i * 60} className="h-full">
-              <div className="panel h-full p-5 transition-colors hover:border-steel">
-                <h3 className="font-mono text-sm font-bold text-ink">{t.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-steel">{t.text}</p>
-              </div>
-            </Reveal>
-          ))}
+        <div>
+          <h3 className="font-mono text-lg font-bold text-ink">Lab write-ups</h3>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-steel">
+            Documented exercises on isolated, deliberately vulnerable virtual machines. Each one has its own repository with the
+            setup notes, findings and screenshots.
+          </p>
+          <ul className="mt-6 grid gap-5 lg:grid-cols-3">
+            {labWriteups.map((w, i) => (
+              <li key={w.id}>
+                <Reveal delay={i * 60} className="h-full">
+                  <article className="panel flex h-full flex-col p-5 transition-colors hover:border-steel">
+                    <p className="font-mono text-xs uppercase tracking-[0.18em] text-dim">{String(i + 1).padStart(2, '0')} / lab</p>
+                    <h4 className="mt-2 font-mono text-base font-bold leading-snug text-ink">{w.title}</h4>
+                    <p className="mt-3 text-sm leading-relaxed text-steel">{w.summary}</p>
+                    <ul className="mt-4 space-y-1.5 text-sm text-steel">
+                      {w.highlights.map((h) => (
+                        <li key={h} className="flex gap-2">
+                          <span aria-hidden="true" className="font-mono text-dim">▸</span>
+                          <span>{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <ul className="mt-5 flex flex-wrap gap-2" aria-label="Tools">
+                      {w.tech.map((t) => (
+                        <li key={t} className="chip">
+                          {t}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto pt-5">
+                      <a href={w.sourceUrl} target="_blank" rel="noopener noreferrer" className="btn">
+                        <Github size={16} aria-hidden="true" /> View write-up
+                      </a>
+                    </div>
+                  </article>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </Section>

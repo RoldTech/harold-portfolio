@@ -90,28 +90,6 @@ export const skillGroups = [
     items: ['EDR/XDR: Microsoft Defender', 'SIEM: Microsoft Sentinel', 'Microsoft Intune', 'Microsoft Entra'],
   },
   {
-    title: 'Security Knowledge',
-    tag: 'KNW',
-    items: [
-      'Access Control',
-      'Cryptography',
-      'Cyber Forensics',
-      'Data Security',
-      'Disaster Recovery Planning',
-      'Firewall Configuration',
-      'Information Security Management',
-      'Malware Identification',
-      'Mobile Device Security',
-      'Network Security',
-      'Security Awareness',
-      'Security Configuration',
-      'Security Management',
-      'Security Policies',
-      'Threat Detection',
-      'Threat Management',
-    ],
-  },
-  {
     title: 'Tools',
     tag: 'TLS',
     items: ['Wireshark', 'Nmap', 'Nikto', 'Splunk', 'Wazuh', 'Linux', 'PowerShell', 'ConnectWise', 'Salesforce', 'Azure DevOps'],
@@ -302,45 +280,59 @@ export const projects: Project[] = [
   ·  ·  ·  ·  ·  ·  ·  ·  ·
   [U] unit    ◆ node   ──  A* path`,
   },
-  {
-    id: 'homelab',
-    index: '04',
-    name: 'Cybersecurity Home Lab',
-    subtitle: 'Hands-on learning environment',
-    status: 'Learning & lab development',
-    description:
-      'A personal cybersecurity learning environment for practicing networking, Linux administration, security monitoring, and threat analysis.',
-    featuresTitle: 'Includes',
-    features: [
-      'Linux and Kali Linux',
-      'Nmap scanning',
-      'Wireshark traffic analysis',
-      'Wazuh SIEM exploration',
-      'Network troubleshooting',
-      'Security operations exercises',
-    ],
-    tech: ['Linux', 'Kali Linux', 'Nmap', 'Wireshark', 'Wazuh'],
-    art: String.raw`  ┌─────────┐   ┌─────────┐
-  │  KALI   │───│ TARGET  │
-  └────┬────┘   └────┬────┘
-       │  ┌────────┐ │
-       └──┤ SWITCH ├─┘
-          └───┬────┘
-         ┌────┴─────┐
-         │  WAZUH   │ ▸ alerts
-         └──────────┘`,
-  },
 ]
 
-export const lab = {
-  intro:
-    'Hands-on learning and lab development. This is where I practice and sharpen the skills I use in security operations: reading traffic, scanning responsibly, and watching what a SIEM actually reports.',
-  tracks: [
-    { cmd: 'nmap', title: 'Scanning', text: 'Nmap scanning to understand hosts, ports and services in a controlled lab network.' },
-    { cmd: 'wireshark', title: 'Traffic analysis', text: 'Wireshark packet analysis for protocols such as DNS and DHCP, and for troubleshooting.' },
-    { cmd: 'wazuh', title: 'SIEM exploration', text: 'Exploring Wazuh as a SIEM: agents, events and alerting.' },
-    { cmd: 'linux', title: 'Linux & Kali', text: 'Linux administration and Kali Linux for security tooling practice.' },
-    { cmd: 'ping', title: 'Network troubleshooting', text: 'Working through connectivity, routing and name-resolution problems.' },
-    { cmd: 'drill', title: 'SecOps exercises', text: 'Security operations exercises that build triage and investigation habits.' },
-  ],
+export type LabWriteup = {
+  id: string
+  title: string
+  summary: string
+  highlights: string[]
+  tech: string[]
+  sourceUrl: string
 }
+
+/** Published lab write-ups. Each one lives in its own GitHub repository with docs and screenshots. */
+export const labWriteups: LabWriteup[] = [
+  {
+    id: 'network-recon-detection',
+    title: 'Network Reconnaissance Detection',
+    summary:
+      'A three-VM SOC lab covering both sides of a network scan: running an Nmap service scan from Kali against a vulnerable target, then detecting and investigating it in the SIEM.',
+    highlights: [
+      'Nmap reported 23 open TCP ports on Metasploitable2',
+      'Detected via Suricata alert "ET SCAN Possible Nmap User-Agent Observed"',
+      'Investigated in Kibana and Arkime; mapped to MITRE ATT&CK T1046',
+      'Verdict: true positive, authorized lab test',
+    ],
+    tech: ['VirtualBox', 'Kali Linux', 'Nmap', 'Suricata', 'Elasticsearch', 'Kibana', 'Arkime'],
+    sourceUrl: 'https://github.com/RoldTech/Network-Reconnaissance-Detection',
+  },
+  {
+    id: 'metasploit-siem-detection',
+    title: 'Metasploit SIEM Detection Lab',
+    summary:
+      'A purple-team exercise: exploit a deliberately vulnerable host through three attack paths with Metasploit, then measure how much of that activity the SIEM actually caught.',
+    highlights: [
+      'Three paths: vsftpd 2.3.4 backdoor, Samba usermap_script (CVE-2007-2447), Tomcat Manager default credentials',
+      'Suricata alerted on unencrypted credentials in transit',
+      'The vsftpd and Samba exploits matched no default signature: a detection gap worth a custom rule',
+      'Mapped to MITRE ATT&CK T1190 and T1078',
+    ],
+    tech: ['Metasploit', 'Kali Linux', 'Nmap', 'Suricata', 'Elasticsearch', 'Kibana'],
+    sourceUrl: 'https://github.com/RoldTech/metasploit-siem-detection-lab',
+  },
+  {
+    id: 'dvwa-zap-metasploit-siem',
+    title: 'DVWA Pentest with SIEM-Correlated Detection',
+    summary:
+      'An end-to-end exercise against a deliberately vulnerable web app, then a pivot to the blue-team side to check that each attack left a fingerprint in Suricata and Kibana.',
+    highlights: [
+      'OWASP ZAP scanning, SQL injection with SQLmap, and Hydra brute force',
+      'Command injection to a Meterpreter session, then post-exploitation checks',
+      'Attack timing correlated against Suricata alerts in Kibana',
+      'Written up with severity ratings and remediation recommendations',
+    ],
+    tech: ['OWASP ZAP', 'SQLmap', 'Hydra', 'Metasploit', 'Suricata', 'Kibana'],
+    sourceUrl: 'https://github.com/RoldTech/dvwa-zap-metasploit-siem-analysis',
+  },
+]
